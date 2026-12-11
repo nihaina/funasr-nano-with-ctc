@@ -1,0 +1,10 @@
+__pycache__/
+*.py[cod]
+.venv/
+.venv-*/
+build/
+*.onnx
+*.onnx.data
+model.pt
+*.part
+*.tmp
