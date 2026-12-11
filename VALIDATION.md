@@ -1,34 +1,39 @@
 # Validation record
 
-## Official checkpoint
+## Checkpoint identity
 
-- ModelScope model: `FunAudioLLM/Fun-ASR-Nano-2512`
+- Official ModelScope checkpoint: `FunAudioLLM/Fun-ASR-Nano-2512`
 - `model.pt` revision: `db823224e5c2510001b4a3d3ed97f430bd52ac88`
 - `model.pt` SHA-256: `81fec8616083c69377f3ceef36aba3655660ee0ca69a5d4a1e9810cd340ca499`
-- Checkpoint size: 2,127,426,538 bytes
-- PyTorch: 2.5.1+cpu
-- ONNX opset: 13
-- ONNX Runtime: 1.20.1 CPUExecutionProvider
+- Qwen tokenizer revision: `c819b4dcbf5f76bc86f9cf488213606ca1832715`
+- Export environment: Python 3.12.7, PyTorch 2.5.1+cpu, Transformers 4.57.6, ONNX 1.22.0, ONNX Runtime 1.20.1
 
-## Audio and transcript
+## Audio components
 
-The local-only fixture was `zh.wav` from the CTC model package at [csukuangfj/funasr-nano-with-ctc](https://huggingface.co/csukuangfj/funasr-nano-with-ctc/tree/main), 16 kHz mono, 5.592 seconds. It is not included in this repository or the release. The supplied transcript was `开饭时间早上九点至下午五点`.
+Audio feature extraction follows the upstream Sherpa Fbank/LFR interface. The 16 kHz Mandarin fixture has 93 frames of width 560.
 
-## FP32
+| Component | Output shape | Maximum PyTorch-to-ONNX error |
+| --- | --- | ---: |
+| Audio encoder | `[1,93,512]` | `2.19e-5` |
+| Audio adaptor | `[1,93,1024]` | `1.236e-3` |
+| CTC branch | `[1,93,60515]` | `1.02e-4` |
 
-- Fbank/LFR input: `[1, 93, 560]`
-- CTC logits: `[1, 93, 60515]`
-- Maximum absolute difference from official-checkpoint PyTorch CTC logits: `0.00010204315185546875`
-- Mean absolute difference: `0.000007392196494038217`
-- Frame argmax mismatches: `0`
-- Forced-alignment tokens: `13`
-- NumPy Viterbi token/frame spans exactly matched `torchaudio.functional.forced_align` on the same logits and target IDs.
+Each component also passed dynamic-length shape checks at 30, 93, and 121 frames.
 
-## INT8
+## Qwen3 decoder
 
-- Model size: 263,532,101 bytes
-- CTC logits shape: `[1, 93, 60515]`
-- Forced-alignment tokens: `13`
-- One token boundary moved by one 60 ms CTC frame compared with FP32 on this fixture.
+- The FP32 decoder uses a `qwen3_prefill.fp32.onnx` prompt/prefill graph and a `qwen3_decode.fp32.onnx` incremental graph with 28 key/value cache pairs.
+- The graphs reference the same 197 FP32 external weight tensors totaling `2,383,937,536` bytes.
+- The FP32 embedding ONNX output matched the official PyTorch embedding exactly for the validation IDs.
+- ONNX Runtime CPU 1.20.1 executed the prefill and decode graphs with a 5-token prompt and one cached decode step.
+- Prefill maximum logit error versus PyTorch was `1.86e-5`; maximum KV-cache error was `2.21e-4`.
+- Cached decode maximum logit error was `1.86e-5`; maximum KV-cache error was `1.37e-4`. The selected next-token IDs matched.
+- BF16 Qwen3 graphs were not usable with this CPU ONNX Runtime because required BF16 `Where` and `Mul` kernels were unavailable. The package therefore converts official BF16 Qwen weights to FP32 for the exported decoder.
 
-This record covers one short Mandarin sample. It does not represent multilingual, long-form, Android-device, or hardware-accelerated evaluation.
+## Full transcription sample
+
+The full runtime was run against the 16 kHz `zh.wav` fixture from the upstream CTC model package. It returned `开饭时间早上九点至下午五点。` and produced 13 CTC token spans. Every CTC token span matched the same target IDs on the separately validated ONNX CTC logits. Token timing resolution is 60 ms.
+
+The first end-to-end Windows CPU run peaked at approximately 9.6 GB process memory while loading and running the FP32 decoder.
+
+The sample audio is for local validation only and is not included in the repository or release. The record covers one Mandarin sample and does not establish multilingual or long-form accuracy, Android/mobile execution, or hardware-accelerated execution.

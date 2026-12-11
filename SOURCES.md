@@ -1,24 +1,34 @@
-# Sources and model revision
+# Sources and pinned revisions
 
-## Official checkpoint
+## Full Fun-ASR-Nano checkpoint
 
-- ModelScope repository: `FunAudioLLM/Fun-ASR-Nano-2512`
-- `model.pt` file revision: `db823224e5c2510001b4a3d3ed97f430bd52ac88`
-- `model.pt` size: `2127426538` bytes
-- `model.pt` SHA-256: `81fec8616083c69377f3ceef36aba3655660ee0ca69a5d4a1e9810cd340ca499`
-- `multilingual.tiktoken` file revision: `9e733102544707cd890655071ee3f66269355165`
-- `multilingual.tiktoken` SHA-256: `747979631e813193436aabcff7c1c235d37de8097b71c563ec8b63b7a515c718`
+- ModelScope: `FunAudioLLM/Fun-ASR-Nano-2512`
+- Complete `model.pt` revision: `db823224e5c2510001b4a3d3ed97f430bd52ac88`
+- Complete `model.pt` size: `2127426538` bytes
+- Complete `model.pt` SHA-256: `81fec8616083c69377f3ceef36aba3655660ee0ca69a5d4a1e9810cd340ca499`
+- Complete ModelScope config revision: `3140` bytes, SHA-256 `daed38ea6484f5650fb32cbd9069b9aa13880acaf2bcb1f0bf4be2712837917c`
+- Official CTC vocabulary `multilingual.tiktoken` revision: `9e733102544707cd890655071ee3f66269355165`
+- CTC vocabulary SHA-256: `747979631e813193436aabcff7c1c235d37de8097b71c563ec8b63b7a515c718`
 
-The ONNX export keeps the official audio encoder, CTC transformer decoder, and CTC projection weights. It removes the LLM and audio adaptor keys and instantiates the matching CTC branch. CTC alignment consumes the exact transcript tokens from the official `multilingual.tiktoken` vocabulary.
+`model.pt` contains 914 audio encoder tensors, 36 audio adaptor tensors, 84 CTC decoder tensors, 2 CTC projection tensors, and 311 Qwen3 language-model tensors.
 
-## Exporter implementation
+## Qwen3 tokenizer
 
-The model modules in `tools/` are based on `k2-fsa/sherpa-onnx` commit `b944a685cac33bf6a6c9eed564dfa49b5a4f770b`, under `scripts/sense-voice/rknn/`:
+The six Qwen tokenizer/config files are from `FunAudioLLM/Fun-ASR-Nano-2512/Qwen3-0.6B` at revision `c819b4dcbf5f76bc86f9cf488213606ca1832715`.
 
-- `adaptor.py`
-- `nano.py`
-- `torch_model.py`
+| File | SHA-256 |
+| --- | --- |
+| `config.json` | `660db3b73d788119c04535e48cf9be5f55bc3100841a718637ae695b442f27dd` |
+| `generation_config.json` | `2325da0f15bb848e018c5ae071b7943332e9f871d6b60e2ed22ca97d4cb993d2` |
+| `merges.txt` | `8831e4f1a044471340f7c0a83d7bd71306a5b867e95fd870f74d0c5308a904d5` |
+| `tokenizer.json` | `aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4` |
+| `tokenizer_config.json` | `d5d09f07b48c3086c508b30d1c9114bd1189145b74e982a265350c923acd8101` |
+| `vocab.json` | `ca10d7e9fb3ed18575dd1e277a2579c16d108e32f27439684afa0e10b1440910` |
 
-The export configuration and dynamic axes follow `scripts/sense-voice/export_onnx_nano.py` at the same commit. This repository adds an explicit checkpoint path, pinned metadata, FP32/PyTorch parity checks, and the transcript-conditioned CTC Viterbi alignment utility.
+## Component exporter
 
-Sherpa-ONNX code is licensed under Apache-2.0. Fun-ASR model weights remain subject to the terms published by the official model owner.
+`tools/audio_features.py`, `tools/adaptor.py`, `tools/nano.py`, and `tools/torch_model.py` are derived from [k2-fsa/sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) commit `b944a685cac33bf6a6c9eed564dfa49b5a4f770b`, primarily `scripts/sense-voice/rknn/`. The component ONNX graphs use the complete official checkpoint, including the audio adaptor and CTC branch.
+
+`tools/export_qwen3_decoder.py` exports separate prefill and one-token decode graphs from the official Qwen3-0.6B tensors. The graphs use FP32 inputs, weights, and logits so they run with CPU ONNX Runtime. Prefill and decode refer to the same named external weight files. `tools/export_embed_tokens.py` exports the full Qwen3 token embedding matrix as FP32 ONNX. The autoregressive generation loop and chat-template/audio placeholder assembly are implemented in `tools/orchestrator.py`.
+
+The official upstream checkpoint's Qwen tensors are BF16. FP32 casting at export is the only parameter dtype conversion used for the Qwen3 ONNX runtime. The original official checkpoint is not included in the Git repository or release package.

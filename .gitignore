@@ -8,3 +8,4 @@ build/
 model.pt
 *.part
 *.tmp
+models/

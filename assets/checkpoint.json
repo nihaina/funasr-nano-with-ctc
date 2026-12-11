@@ -3,6 +3,8 @@
   "model_pt_revision": "db823224e5c2510001b4a3d3ed97f430bd52ac88",
   "model_pt_size": 2127426538,
   "model_pt_sha256": "81fec8616083c69377f3ceef36aba3655660ee0ca69a5d4a1e9810cd340ca499",
+  "qwen3_tokenizer_revision": "c819b4dcbf5f76bc86f9cf488213606ca1832715",
+  "qwen3_config_sha256": "660db3b73d788119c04535e48cf9be5f55bc3100841a718637ae695b442f27dd",
   "multilingual_tiktoken_revision": "9e733102544707cd890655071ee3f66269355165",
   "multilingual_tiktoken_sha256": "747979631e813193436aabcff7c1c235d37de8097b71c563ec8b63b7a515c718"
 }
