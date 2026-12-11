@@ -219,17 +219,19 @@ def transcribe(
     threads: int,
     max_new_tokens: int,
     hotwords: list[str],
+    quantization: str,
 ) -> tuple[str, dict]:
     features, _, audio_seconds = audio_features(audio_path)
-    encoder = make_session(MODELS / "audio_encoder.onnx", threads)
+    suffix = ".int8" if quantization == "int8" else ""
+    encoder = make_session(MODELS / f"audio_encoder{suffix}.onnx", threads)
     encoder_output = encoder.run(None, {"fbank": features[None]})[0]
     del encoder
     gc.collect()
-    adaptor = make_session(MODELS / "audio_adaptor.onnx", threads)
+    adaptor = make_session(MODELS / f"audio_adaptor{suffix}.onnx", threads)
     audio_embeddings = adaptor.run(None, {"encoder_out": encoder_output})[0]
     del adaptor
     gc.collect()
-    ctc_session = make_session(MODELS / "ctc_decoder.onnx", threads)
+    ctc_session = make_session(MODELS / f"ctc_decoder{suffix}.onnx", threads)
     ctc_logits = ctc_session.run(None, {"encoder_out": encoder_output})[0]
     del ctc_session
     gc.collect()
@@ -265,9 +267,14 @@ def transcribe(
     prompt_ids = prefix_ids + [0] * fake_length + suffix_ids
     insertion = len(prefix_ids)
 
-    prefill_path = MODELS / "qwen3_prefill.fp32.onnx"
-    decode_path = MODELS / "qwen3_decode.fp32.onnx"
-    embedding_path = MODELS / "qwen3_embed_tokens.fp32.onnx"
+    prefill_path = MODELS / f"qwen3_prefill.{quantization}.onnx"
+    decode_path = MODELS / f"qwen3_decode.{quantization}.onnx"
+    embedding_name = (
+        "qwen3_embed_tokens.int8.onnx"
+        if quantization == "int8"
+        else "qwen3_embed_tokens.fp32.onnx"
+    )
+    embedding_path = MODELS / embedding_name
     if not embedding_path.is_file():
         raise FileNotFoundError(
             "qwen3_embed_tokens.bf16.onnx is required to run Qwen3 generation"
@@ -311,6 +318,7 @@ def main() -> None:
     parser.add_argument("--threads", type=int, default=4)
     parser.add_argument("--max-new-tokens", type=int, default=MAX_NEW_TOKENS)
     parser.add_argument("--hotword", action="append", default=[])
+    parser.add_argument("--quantization", choices=("fp32", "int8"), default="fp32")
     parser.add_argument("--package", type=Path, default=ROOT)
     args = parser.parse_args()
     global MODELS, ASSETS, QWEN
@@ -323,6 +331,7 @@ def main() -> None:
         args.threads,
         args.max_new_tokens,
         args.hotword,
+        args.quantization,
     )
     print(json.dumps({"text": text, **result}, ensure_ascii=False, indent=2))
 

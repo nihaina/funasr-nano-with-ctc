@@ -6,7 +6,7 @@ The exported checkpoint is the complete official ModelScope `FunAudioLLM/Fun-ASR
 
 ## Download
 
-Download every `funasr-nano-full-onnx.7z.###` volume and `SHA256SUMS-volumes.txt` from the [latest release](https://github.com/nihaina/funasr-nano-with-ctc/releases/latest). Verify the volume hashes, place all volumes in one directory, and extract the first volume with 7-Zip.
+Download every `funasr-nano-full-onnx.7z.###` volume and `SHA256SUMS-volumes.txt` from the [v1.0.0 FP32 release](https://github.com/nihaina/funasr-nano-with-ctc/releases/tag/v1.0.0). Verify the volume hashes, place all volumes in one directory, and extract the first volume with 7-Zip.
 
 ```powershell
 Get-FileHash .\funasr-nano-full-onnx.7z.001 -Algorithm SHA256
@@ -16,7 +16,22 @@ Get-FileHash .\funasr-nano-full-onnx.7z.002 -Algorithm SHA256
 
 Compare both hashes with `SHA256SUMS-volumes.txt` from the release before extracting.
 
-The extracted directory contains `models/`, `assets/`, and `SHA256SUMS.txt`. The final file lists hashes for every model and tokenizer file. The Qwen decoder uses one external weight file per tensor. Keep all files in `models/` together with their original filenames.
+The extracted directory contains `models/`, `assets/`, and `SHA256SUMS.txt`. The checksum file lists every model and tokenizer file. The FP32 Qwen decoder references shared external weights in `models/`. Keep all files in that directory together with their original filenames. To run this package, clone this repository and follow the FP32 command under [Run speech recognition and alignment](#run-speech-recognition-and-alignment).
+
+### INT8 package
+
+The [v1.1.0 INT8 release](https://github.com/nihaina/funasr-nano-with-ctc/releases/tag/v1.1.0) quantizes the audio encoder, audio adaptor, CTC branch, Qwen3 prefill/decode MatMul weights, and Qwen3 token embeddings. Download all `funasr-nano-full-onnx-int8.7z.###` volumes and `SHA256SUMS-volumes.txt`, verify the hashes, then extract the first volume with 7-Zip. This archive includes the runtime script and `requirements-runtime.txt`, so install its dependencies and run it directly:
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r path\to\extracted\int8-package\requirements-runtime.txt
+python path\to\extracted\int8-package\tools\orchestrator.py path\to\audio-16khz.wav `
+  --package path\to\extracted\int8-package `
+  --quantization int8
+```
+
+On the single Mandarin validation sample, INT8 produced `开饭时间早上九点至下午五点。` and 13 aligned CTC tokens, matching the FP32 transcript. The end time for `至` moved 60 ms earlier. Qwen3 INT8 logits and KV cache differ numerically from FP32, so this sample does not establish accuracy for other recordings or languages.
 
 ## Run speech recognition and alignment
 
@@ -52,7 +67,9 @@ python tools/validate_ctc_onnx.py `
 | `qwen3_embed_tokens.fp32.onnx` | token IDs → `[1,S,1024]` | Embeds the next generated token |
 | `ctc_decoder.onnx` | `[1,T,512] → [1,T,60515]` | Predicts text-conditioned token alignment |
 
-The Qwen3 prefill and decode graphs share one set of FP32 external weights. `models/` also contains the Qwen embedding matrix. `assets/` contains the official `multilingual.tiktoken` CTC vocabulary and the six Qwen3 tokenizer/config files.
+The v1.1.0 INT8 package uses `*.int8.onnx` for the three audio/CTC graphs, `qwen3_prefill.int8.onnx` and `qwen3_decode.int8.onnx` for Qwen3, and `qwen3_embed_tokens.int8.onnx` for row-wise quantized token embeddings. The two INT8 Qwen graphs share one 596 MB INT8 external weight file.
+
+The FP32 Qwen3 prefill and decode graphs share 2.38 GB of FP32 external weights. The FP32 package also contains its embedding matrix. `assets/` contains the official `multilingual.tiktoken` CTC vocabulary and the six Qwen3 tokenizer/config files.
 
 ## Export from the official checkpoint
 
@@ -82,6 +99,10 @@ python tools/export_qwen3_decoder.py `
 python tools/export_embed_tokens.py `
   --checkpoint build/official/model.pt `
   --output build/models/qwen3_embed_tokens.fp32.onnx
+python tools/quantize_full_int8.py --models build/models --work-dir build/qwen-int8-work
+python tools/export_embed_tokens_int8.py `
+  --checkpoint build/official/model.pt `
+  --output build/models/qwen3_embed_tokens.int8.onnx
 ```
 
 The checkpoint is converted from BF16 to FP32 for the Qwen3 ONNX decoder. The final FP32 decoder package is about 2.38 GB of external weights. Keep the prefill graph, decode graph, and shared external files together.

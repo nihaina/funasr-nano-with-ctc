@@ -36,4 +36,15 @@ The full runtime was run against the 16 kHz `zh.wav` fixture from the upstream C
 
 The first end-to-end Windows CPU run peaked at approximately 9.6 GB process memory while loading and running the FP32 decoder.
 
+## INT8 quantization
+
+- ONNX Runtime dynamic QInt8 per-channel quantization converted 197 Qwen3 `MatMul` nodes in both prefill and decode to INT8 `MatMulInteger` operations.
+- Shared Qwen3 external weights shrank from `2,383,937,536` FP32 bytes to `596,217,856` INT8 bytes.
+- The Qwen3 token embedding is row-wise symmetric INT8 with FP32 scales. Its ONNX file is `156,190,673` bytes, down from `622,330,071` FP32 bytes.
+- Audio INT8 component sizes are `225,161,765` bytes for the encoder, `12,786,422` bytes for the adaptor, and `39,848,275` bytes for the CTC branch.
+- The complete INT8 runtime package was tested from its extracted-package layout on the same 5.592-second Mandarin sample. FP32 and INT8 produced the same transcript, `开饭时间早上九点至下午五点。`, and 13 aligned CTC tokens. The end frame for `至` moved from frame 59 to frame 58, a 60 ms shift.
+- In a separate random-input Qwen3 prefill/decode comparison, prefill and decode next-token argmax did not both match FP32. This confirms that numerical differences can affect generated text even though the single audio sample transcript matched.
+
+INT8 validation covers one Mandarin recording and one random decoder input. Evaluate domain and language accuracy on representative audio before choosing it for production.
+
 The sample audio is for local validation only and is not included in the repository or release. The record covers one Mandarin sample and does not establish multilingual or long-form accuracy, Android/mobile execution, or hardware-accelerated execution.
