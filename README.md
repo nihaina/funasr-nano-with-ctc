@@ -10,8 +10,11 @@ Download every `funasr-nano-full-onnx.7z.###` volume and `SHA256SUMS-volumes.txt
 
 ```powershell
 Get-FileHash .\funasr-nano-full-onnx.7z.001 -Algorithm SHA256
+Get-FileHash .\funasr-nano-full-onnx.7z.002 -Algorithm SHA256
 7z x .\funasr-nano-full-onnx.7z.001
 ```
+
+Compare both hashes with `SHA256SUMS-volumes.txt` from the release before extracting.
 
 The extracted directory contains `models/`, `assets/`, and `SHA256SUMS.txt`. The final file lists hashes for every model and tokenizer file. The Qwen decoder uses one external weight file per tensor. Keep all files in `models/` together with their original filenames.
 
