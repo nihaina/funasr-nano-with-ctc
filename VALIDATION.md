@@ -48,15 +48,3 @@ The first end-to-end Windows CPU run peaked at approximately 9.6 GB process memo
 INT8 validation covers one Mandarin recording and one random decoder input. Evaluate domain and language accuracy on representative audio before choosing it for production.
 
 The sample audio is for local validation only and is not included in the repository or release. The record covers one Mandarin sample and does not establish multilingual or long-form accuracy, Android/mobile execution, or hardware-accelerated execution.
-
-## Sherpa-ONNX shared-encoder CTC package
-
-- Sherpa-ONNX `2.0.3` loaded the combined graph from the final extracted-package layout.
-- The 5.592-second, 16 kHz Mandarin fixture returned `开饭时间早上九点至下午五点。`.
-- ONNX Runtime returned CTC logits with shape `[1,93,60515]` from the renamed graph and external data file.
-- The 13 CTC tokens aligned to `开饭时间早上九点至下午五点`, matching the recognized text after excluding punctuation.
-- The CTC frame interval is 60 ms. The final frame is clamped to the original audio duration.
-- The merged CTC logits exactly matched the official INT8 CTC graph for the validation fixture. The Sherpa adaptor embeddings differ slightly from the official adaptor output.
-- The app runs the combined graph in a separate ONNX Runtime session for CTC alignment after Sherpa transcription. This repeats audio feature extraction and the audio graph inference and loads a second copy of the graph weights.
-
-This package was validated on Windows CPU. Android device memory use and timing have not been measured. These results cover one Mandarin sample and do not establish broader recognition accuracy.

@@ -32,15 +32,3 @@ The six Qwen tokenizer/config files are from `FunAudioLLM/Fun-ASR-Nano-2512/Qwen
 `tools/export_qwen3_decoder.py` exports separate prefill and one-token decode graphs from the official Qwen3-0.6B tensors. The graphs use FP32 inputs, weights, and logits so they run with CPU ONNX Runtime. Prefill and decode refer to the same named external weight files. `tools/export_embed_tokens.py` exports the full Qwen3 token embedding matrix as FP32 ONNX. The autoregressive generation loop and chat-template/audio placeholder assembly are implemented in `tools/orchestrator.py`.
 
 The official upstream checkpoint's Qwen tensors are BF16. FP32 casting at export is the only parameter dtype conversion used for the Qwen3 ONNX runtime. The original official checkpoint is not included in the Git repository or release package.
-
-## Sherpa-ONNX shared-encoder CTC package
-
-- Sherpa-ONNX base model: `csukuangfj/sherpa-onnx-funasr-nano-int8-2025-12-30`
-- Sherpa-ONNX runtime and model configuration: release `2.0.3`
-- CTC checkpoint: [csukuangfj/funasr-nano-with-ctc](https://huggingface.co/csukuangfj/funasr-nano-with-ctc), `model.pt`
-- CTC checkpoint SHA-256: `c586602a7782844f923e2dc02a968c8baa0cd58d5eca1e353dc6bb4e0be1be44`
-- Its 1,000 tensors match the corresponding tensors in the complete official checkpoint byte-for-byte.
-- The published INT8 graph uses the CTC branch exported from the complete official checkpoint. Those verified matching weights are composed with the official INT8 audio encoder and adaptor into `encoder_adaptor.int8.onnx`.
-- Sherpa base model: [csukuangfj/sherpa-onnx-funasr-nano-int8-2025-12-30](https://huggingface.co/csukuangfj/sherpa-onnx-funasr-nano-int8-2025-12-30)
-- `tools/export_sherpa_shared_ctc.py` preserves the Sherpa model metadata and packages its LLM, embedding, tokenizer, and CTC tokenizer files.
-- The combined graph uses `x` as its `[1,T,560]` input and returns Sherpa-compatible `encoder_out` `[1,T,1024]` plus `ctc_logits` `[1,T,60515]`.

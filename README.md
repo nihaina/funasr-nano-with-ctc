@@ -33,24 +33,6 @@ python path\to\extracted\int8-package\tools\orchestrator.py path\to\audio-16khz.
 
 On the single Mandarin validation sample, INT8 produced `开饭时间早上九点至下午五点。` and 13 aligned CTC tokens, matching the FP32 transcript. The end time for `至` moved 60 ms earlier. Qwen3 INT8 logits and KV cache differ numerically from FP32, so this sample does not establish accuracy for other recordings or languages.
 
-### Sherpa-ONNX ASR with CTC alignment
-
-The [v1.2.0 Sherpa release](https://github.com/nihaina/funasr-nano-with-ctc/releases/tag/v1.2.0) adds `sherpa-onnx-funasr-nano-int8-2025-12-30-with-ctc-v1.2.0.7z.001` and `SHA256SUMS-volumes.txt`. Verify the archive hash, extract it with 7-Zip, and keep the `.onnx.data` file beside `encoder_adaptor.int8.onnx`. The bundle also contains `SHA256SUMS.txt` for all model and tokenizer assets.
-
-The combined graph exposes the Sherpa `encoder_out` and CTC `ctc_logits` outputs. It shares the 512-dimensional audio encoder between the Qwen adaptor and CTC head. Sherpa uses `encoder_out` for transcription. The app's ONNX Runtime aligner requests `ctc_logits` and applies CTC Viterbi alignment to the Sherpa transcript.
-
-The Android app accepts this extracted directory through the Fun-ASR-Nano model import screen. The original v1.1.0 complete official component package remains available separately.
-
-The combined graph can be exported and packaged from the INT8 official audio components, the Sherpa ASR bundle, and the official CTC tokenizer assets:
-
-```powershell
-python tools/export_sherpa_shared_ctc.py `
-  --official-model-dir path\to\official-int8\models `
-  --sherpa-model-dir path\to\sherpa-onnx-funasr-nano-int8-2025-12-30 `
-  --ctc-assets-dir path\to\sherpa-funasr-nano-ctc-assets `
-  --output-dir path\to\sherpa-onnx-funasr-nano-int8-2025-12-30-with-ctc
-```
-
 ## Run speech recognition and alignment
 
 Requirements are Python 3.12, PyTorch 2.5.1, Transformers 4.57.6, ONNX 1.22, ONNX Runtime 1.20.1, NumPy, `kaldi-native-fbank`, `soundfile`, and `tiktoken`.
@@ -86,8 +68,6 @@ python tools/validate_ctc_onnx.py `
 | `ctc_decoder.onnx` | `[1,T,512] → [1,T,60515]` | Predicts text-conditioned token alignment |
 
 The v1.1.0 INT8 package uses `*.int8.onnx` for the three audio/CTC graphs, `qwen3_prefill.int8.onnx` and `qwen3_decode.int8.onnx` for Qwen3, and `qwen3_embed_tokens.int8.onnx` for row-wise quantized token embeddings. The two INT8 Qwen graphs share one 596 MB INT8 external weight file.
-
-The v1.2.0 Sherpa package has a multi-output `encoder_adaptor.int8.onnx` with `encoder_out` and `ctc_logits` outputs. Its 273,606,924-byte external weight file contains the shared encoder/adaptor and CTC head. The remaining LLM, embedding, tokenizer, and CTC vocabulary assets are preserved from the Sherpa and official packages.
 
 The FP32 Qwen3 prefill and decode graphs share 2.38 GB of FP32 external weights. The FP32 package also contains its embedding matrix. `assets/` contains the official `multilingual.tiktoken` CTC vocabulary and the six Qwen3 tokenizer/config files.
 
