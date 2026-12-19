@@ -1,0 +1,1 @@
+{"devices":[{"dsp_arch":"v75","soc_model":57}],"graphs":[{"graph_names":["funmask"],"O":3,"vtcm_mb":8,"fp16_relaxed_precision":1}]}

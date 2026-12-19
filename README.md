@@ -4,6 +4,10 @@ This repository exports and packages the **complete official Fun-ASR-Nano-2512 c
 
 The exported checkpoint is the complete official ModelScope `FunAudioLLM/Fun-ASR-Nano-2512` `model.pt`, revision `db823224e5c2510001b4a3d3ed97f430bd52ac88`, 2,127,426,538 bytes, SHA-256 `81fec8616083c69377f3ceef36aba3655660ee0ca69a5d4a1e9810cd340ca499`. The package retains every trained encoder, adaptor, CTC, and Qwen3 language-model weight.
 
+## Snapdragon NPU acceleration
+
+The [8-second QNN audio encoders](qnn/README.md) support SM8650 Android devices with the v1.1.0 INT8 package. See the [release assets](https://github.com/nihaina/funasr-nano-with-ctc/releases/tag/qnn-sm8650-v1.0.0) for the FP16 and W8A16 contexts.
+
 ## Download
 
 Download every `funasr-nano-full-onnx.7z.###` volume and `SHA256SUMS-volumes.txt` from the [v1.0.0 FP32 release](https://github.com/nihaina/funasr-nano-with-ctc/releases/tag/v1.0.0). Verify the volume hashes, place all volumes in one directory, and extract the first volume with 7-Zip.
