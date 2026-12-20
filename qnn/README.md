@@ -2,7 +2,7 @@
 
 **On-device FP16 compilation**
 
-Download [libfunasr_encoder_fp16.so](https://github.com/nihaina/funasr-nano-with-ctc/releases/tag/qnn-android-v1.1.0) and the [v1.1.0 INT8 components](https://github.com/nihaina/funasr-nano-with-ctc/releases/tag/v1.1.0). The library is an 8-second arm64 model for QAIRT 2.40.0.251030. It needs a compatible HTP runtime with floating-point support. Only SM8650 has been tested on hardware.
+Download [libfunasr_encoder_fp16.so](https://github.com/nihaina/funasr-nano-with-ctc/releases/download/qnn-sm8650-v1.0.0/libfunasr_encoder_fp16.so) and the [v1.1.0 INT8 components](https://github.com/nihaina/funasr-nano-with-ctc/releases/tag/v1.1.0). The library is an 8-second arm64 model for QAIRT 2.40.0.251030. It needs a compatible HTP runtime with floating-point support. The release retains its original tag. Only SM8650 has been tested on hardware.
 
 Before loading the library, verify its [SHA-256](SHA256SUMS.txt) in private storage. Create the HTP backend and device with their default hardware settings. Compose the funmask graph with QnnModel_composeGraphs, use finalization optimization level 3, finalize the graph and save the context using QnnContext_getBinary. Verify the context by reloading it and running inference. Cache it per device, model digest and QAIRT version. Keep the generated BIN local to the device. The temporary SO can then be removed. Use a padding bias of -10000.
 
@@ -10,15 +10,15 @@ The 840.28 MiB library preserves the source weights until HTP compilation so the
 
 **Earlier SM8650 contexts**
 
-The [SM8650 release](https://github.com/nihaina/funasr-nano-with-ctc/releases/tag/qnn-sm8650-v1.0.0) provides two optional **8-second audio encoders** for Android arm64. Use one with the [v1.1.0 INT8 components](https://github.com/nihaina/funasr-nano-with-ctc/releases/tag/v1.1.0). The audio adaptor, Qwen3 decoder, tokenizers and CTC alignment still run on the CPU. Keep the ONNX encoder for CPU fallback.
+The following results are from the earlier device-specific contexts. The audio adaptor, Qwen3 decoder, tokenizers and CTC alignment still run on the CPU. Keep the ONNX encoder for CPU fallback.
 
 | QNN context | Size | Padding bias | Median encoder time per segment | Reference CER |
 | --- | ---: | ---: | ---: | ---: |
-| encoder8_mask.bin (FP16, recommended) | 448.07 MiB | -10000 | 17.26 ms | 16.49% |
+| encoder8_mask.bin (FP16) | 448.07 MiB | -10000 | 17.26 ms | 16.49% |
 | encoder8_wmask.bin (W8A16) | 230.84 MiB | -120 | 34.32 ms | 17.26% |
 | CPU INT8 baseline | | | 148.74 ms | 15.79% |
 
-The contexts target SM8650 (HTP v75, SoC model 57), QAIRT 2.40.0.251030. Tests used one Android 15 phone. Check the [SHA-256 manifest](SHA256SUMS.txt) before loading a file. Other SoCs and runtime versions have not been validated. Use a QNN runtime from your device integration or the Qualcomm SDK. The binaries are specific to the QNN backend and require a compatible host.
+Those contexts targeted SM8650 (HTP v75, SoC model 57), QAIRT 2.40.0.251030. Tests used one Android 15 phone. Other SoCs and runtime versions have not been validated. Use a QNN runtime from your device integration or the Qualcomm SDK.
 
 **Host integration**
 
