@@ -1,4 +1,14 @@
-# Fun-ASR-Nano on Snapdragon 8 Gen 3
+# Fun-ASR-Nano on Snapdragon Android devices
+
+**On-device FP16 compilation**
+
+Download [libfunasr_encoder_fp16.so](https://github.com/nihaina/funasr-nano-with-ctc/releases/tag/qnn-android-v1.1.0) and the [v1.1.0 INT8 components](https://github.com/nihaina/funasr-nano-with-ctc/releases/tag/v1.1.0). The library is an 8-second arm64 model for QAIRT 2.40.0.251030. It needs a compatible HTP runtime with floating-point support. Only SM8650 has been tested on hardware.
+
+Before loading the library, verify its [SHA-256](SHA256SUMS.txt) in private storage. Create the HTP backend and device with their default hardware settings. Compose the funmask graph with QnnModel_composeGraphs, use finalization optimization level 3, finalize the graph and save the context using QnnContext_getBinary. Verify the context by reloading it and running inference. Cache it per device, model digest and QAIRT version. Keep the generated BIN local to the device. The temporary SO can then be removed. Use a padding bias of -10000.
+
+The 840.28 MiB library preserves the source weights until HTP compilation so the backend can perform its own FP16 conversion. Converting the weights earlier changed transcriptions on both test recordings. The on-device context was 448.14 MiB on SM8650. The 68 segments across the two recordings below matched the original SM8650 FP16 context for generated IDs, CTC frames and all 164 subtitles, including their timestamps.
+
+**Earlier SM8650 contexts**
 
 The [SM8650 release](https://github.com/nihaina/funasr-nano-with-ctc/releases/tag/qnn-sm8650-v1.0.0) provides two optional **8-second audio encoders** for Android arm64. Use one with the [v1.1.0 INT8 components](https://github.com/nihaina/funasr-nano-with-ctc/releases/tag/v1.1.0). The audio adaptor, Qwen3 decoder, tokenizers and CTC alignment still run on the CPU. Keep the ONNX encoder for CPU fallback.
 
@@ -36,7 +46,13 @@ python qnn/calibration.py /path/to/mono-16k.wav samples
 
 Use a long representative recording for calibration. The script takes 16 windows from the first 16 of 24 evenly spaced offsets. Calibration inputs and resulting quantization parameters vary with the recording. Generate the sample list with paths readable on the build host.
 
-In the Linux x86-64 Qualcomm QAIRT 2.40.0.251030 Python 3.10 environment, set QNN_SDK_ROOT to the SDK directory. Run one of the following commands. The second command also builds the quantized variant.
+In the Linux x86-64 Qualcomm QAIRT 2.40.0.251030 Python 3.10 environment, set QNN_SDK_ROOT to the SDK directory and ANDROID_NDK_ROOT to Android NDK r28c. To build the Android library, only the export step is needed before running this command.
+
+~~~sh
+bash qnn/android.sh graphs
+~~~
+
+To rebuild the earlier SM8650 contexts, run one of the following commands. The second command also builds the quantized variant.
 
 ~~~sh
 bash qnn/compile.sh graphs

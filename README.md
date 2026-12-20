@@ -6,7 +6,7 @@ The exported checkpoint is the complete official ModelScope `FunAudioLLM/Fun-ASR
 
 ## Snapdragon NPU acceleration
 
-The [8-second QNN audio encoders](qnn/README.md) support SM8650 Android devices with the v1.1.0 INT8 package. See the [release assets](https://github.com/nihaina/funasr-nano-with-ctc/releases/tag/qnn-sm8650-v1.0.0) for the FP16 and W8A16 contexts.
+The [8-second QNN audio encoder](qnn/README.md) works alongside the v1.1.0 INT8 package. On compatible Snapdragon Android devices, use the [arm64 model library](https://github.com/nihaina/funasr-nano-with-ctc/releases/tag/qnn-android-v1.1.0) to build an FP16 context on the device. Tested on SM8650.
 
 ## Download
 
