@@ -1,5 +1,7 @@
 # Fun-ASR-Nano Full ONNX Export
 
+[Android arm64 NPU with block INT8 weight storage](qnn/README.md)
+
 This repository exports and packages the **complete official Fun-ASR-Nano-2512 checkpoint** as ONNX components. The package includes speech recognition, the Qwen3-0.6B language model, CTC forced alignment, and the matching tokenizers. The Python runtime joins the components and runs the Qwen3 KV-cache loop.
 
 The exported checkpoint is the complete official ModelScope `FunAudioLLM/Fun-ASR-Nano-2512` `model.pt`, revision `db823224e5c2510001b4a3d3ed97f430bd52ac88`, 2,127,426,538 bytes, SHA-256 `81fec8616083c69377f3ceef36aba3655660ee0ca69a5d4a1e9810cd340ca499`. The package retains every trained encoder, adaptor, CTC, and Qwen3 language-model weight.

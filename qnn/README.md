@@ -1,5 +1,15 @@
 # Fun-ASR-Nano on Snapdragon Android devices
 
+## [Block INT8 model](https://github.com/nihaina/funasr-nano-with-ctc/releases/tag/qnn-int8-v1.0.0)
+
+Quantized 8-second Fun-ASR-Nano audio encoder for Android arm64. Use `libfunasr_encoder_int8.so` alongside the [v1.1.0 INT8 package](https://github.com/nihaina/funasr-nano-with-ctc/releases/tag/v1.1.0). Weights are stored as block INT8 and expanded during on-device HTP compilation. Requires FP16-capable HTP. Tested on SM8650. The device BIN is specific to the model, hardware and QAIRT runtime.
+
+Based on [Fun-ASR-Nano-2512](https://modelscope.cn/models/FunAudioLLM/Fun-ASR-Nano-2512) by FunAudioLLM. [Build guide](https://github.com/nihaina/funasr-nano-with-ctc/blob/main/qnn/README.md).
+
+Run `bash qnn/build_int8.sh /absolute/path/to/export` after the masked export below. The packer processes 278 projection tensors in the converted graph. Run with the same funmask input names and shapes as the previous version, with attention bias −120 for the padded tail. For an existing cache, use a new model digest to avoid reusing a different binary.
+
+## Earlier FP16 package
+
 **On-device FP16 compilation**
 
 Download [libfunasr_encoder_fp16.so](https://github.com/nihaina/funasr-nano-with-ctc/releases/download/qnn-sm8650-v1.0.0/libfunasr_encoder_fp16.so) and the [v1.1.0 INT8 components](https://github.com/nihaina/funasr-nano-with-ctc/releases/tag/v1.1.0). The library is an 8-second arm64 model for QAIRT 2.40.0.251030. It needs a compatible HTP runtime with floating-point support. The release retains its original tag. Only SM8650 has been tested on hardware.
