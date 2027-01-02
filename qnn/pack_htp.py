@@ -2,7 +2,8 @@
 
 Run on the unchanged, unquantized qnn-onnx-converter C++/tar outputs.
 On-device graph composition expands each block into float. The HTP backend
-compiles an FP16 context. Activations and masks are never INT8 calibrated.
+compiles an FP16 context. The default release uses 64 weights per scale.
+Use --block 32 for the paired experiment. Activations and masks stay floating point.
 """
 
 import argparse
@@ -24,11 +25,11 @@ static void* expand_weight(const void* data, unsigned int size) {
     static std::vector<std::unique_ptr<float[]>> store;
     const uint8_t* src = static_cast<const uint8_t*>(data);
     std::unique_ptr<float[]> value(new float[size]);
-    for (unsigned int i = 0; i < size; i += 64, src += 68) {
+    for (unsigned int i = 0; i < size; i += @BLOCK@, src += @STRIDE@) {
         float scale;
         std::memcpy(&scale, src, sizeof(scale));
         auto* q = reinterpret_cast<const int8_t*>(src + 4);
-        for (int k = 0; k < 64; ++k) value[i + k] = scale * q[k];
+        for (int k = 0; k < @BLOCK@; ++k) value[i + k] = scale * q[k];
     }
     float* ptr = value.get();
     store.emplace_back(std::move(value));
@@ -37,7 +38,9 @@ static void* expand_weight(const void* data, unsigned int size) {
 """
 
 
-def pack(source, dest, expected):
+def pack(source, dest, expected, block=BLOCK):
+    if block not in (32, 64):
+        raise ValueError("Use 32 or 64 weights per scale")
     text = source.with_suffix(".cpp").read_text()
     replacements = {}
     with (
@@ -50,7 +53,11 @@ def pack(source, dest, expected):
             key = entry.name[:-4]
             dims = re.search(r"dimensions_" + re.escape(key) + r"\[\]\s*=\s*\{([^}]+)\}", text)
             if dims and len(dims[1].split(",")) == 2 and len(data) >= 512 * 512 * 4:
-                w = np.frombuffer(data, "<f4").reshape(-1, BLOCK)
+                if not data or len(data) % (block * 4):
+                    raise ValueError(f"Unaligned projection {key} for block={block}")
+                w = np.frombuffer(data, "<f4").reshape(-1, block)
+                if not np.isfinite(w).all():
+                    raise ValueError(f"Non-finite weight in {key}")
                 scale = np.abs(w).max(1, keepdims=True) / np.float32(127)
                 scale[scale == 0] = 1
                 q = np.clip(np.rint(w / scale), -127, 127).astype("i1")
@@ -71,14 +78,16 @@ def pack(source, dest, expected):
     text = re.sub(r"\.data=BINVARSTART\((\w+)\),\s*\.dataSize=BINLEN\(\1\)", replace, text)
     if replacements:
         raise ValueError(list(replacements)[:3])
-    dest.with_suffix(".cpp").write_text(HEADER + text)
-    print(dest, expected, "INT8 matrices")
+    header = HEADER.replace("@BLOCK@", str(block)).replace("@STRIDE@", str(block + 4))
+    dest.with_suffix(".cpp").write_text(header + text)
+    print(dest, expected, "INT8 matrices, block", block)
 
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser()
     p.add_argument("source", type=Path)
     p.add_argument("destination", type=Path)
-    p.add_argument("--count", type=int, default=281)
+    p.add_argument("--count", type=int, default=278)
+    p.add_argument("--block", type=int, choices=(32, 64), default=BLOCK)
     args = p.parse_args()
-    pack(args.source, args.destination, args.count)
+    pack(args.source, args.destination, args.count, args.block)

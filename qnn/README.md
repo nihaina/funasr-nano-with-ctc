@@ -1,5 +1,7 @@
 # Fun-ASR-Nano on Snapdragon Android devices
 
+[32 vs 64 weights per scale on Android](block-size.md) · 64 remains the default.
+
 ## [Block INT8 model](https://github.com/nihaina/funasr-nano-with-ctc/releases/tag/qnn-int8-v1.0.0)
 
 Quantized 8-second Fun-ASR-Nano audio encoder for Android arm64. Use `libfunasr_encoder_int8.so` alongside the [v1.1.0 INT8 package](https://github.com/nihaina/funasr-nano-with-ctc/releases/tag/v1.1.0). Weights are stored as block INT8 and expanded during on-device HTP compilation. Requires FP16-capable HTP. Tested on SM8650. The device BIN is specific to the model, hardware and QAIRT runtime.

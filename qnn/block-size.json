@@ -1,0 +1,102 @@
+{
+  "model": "Fun-ASR-Nano",
+  "hardware": "SM8650, Android 15, arm64",
+  "sdk": "QAIRT 2.40.0.251030",
+  "runtime": "QNN 2.53.0.261127",
+  "weights": 218177536,
+  "matrices": 278,
+  "relative_l2_percent": {
+    "64": 0.6943270609840512,
+    "32": 0.597686354095302
+  },
+  "measurements": [
+    {
+      "seconds": 8,
+      "block_size": 64,
+      "library_bytes": 240199928,
+      "library_sha256": "e5edcbfe622d8cd8c24dde003db48dded6eb6a30f13cb8892d7c76840e26b0d4",
+      "device_context_bytes": 468946944,
+      "segments_per_run": 113,
+      "recordings": 72,
+      "pcm_samples": 9751760,
+      "segment_medians_ms": [
+        726.53,
+        675.261
+      ],
+      "quality": {
+        "zh": {
+          "reference": 799,
+          "substitutions": 39,
+          "deletions": 36,
+          "insertions": 8,
+          "errors": 83,
+          "error_rate": 10.39
+        },
+        "ja": {
+          "reference": 1168,
+          "substitutions": 67,
+          "deletions": 9,
+          "insertions": 18,
+          "errors": 94,
+          "error_rate": 8.05
+        },
+        "en": {
+          "reference": 525,
+          "substitutions": 30,
+          "deletions": 3,
+          "insertions": 7,
+          "errors": 40,
+          "error_rate": 7.62
+        }
+      },
+      "encode_stage_medians_ms": [
+        23.108,
+        23.011
+      ]
+    },
+    {
+      "seconds": 8,
+      "block_size": 32,
+      "library_bytes": 253835768,
+      "library_sha256": "ded09b864f93d47d5d163882fa83d7602304e511e1f5ab4682dbf2f35611c944",
+      "device_context_bytes": 468946944,
+      "segments_per_run": 113,
+      "recordings": 72,
+      "pcm_samples": 9751760,
+      "segment_medians_ms": [
+        649.331,
+        750.787
+      ],
+      "quality": {
+        "zh": {
+          "reference": 799,
+          "substitutions": 39,
+          "deletions": 36,
+          "insertions": 8,
+          "errors": 83,
+          "error_rate": 10.39
+        },
+        "ja": {
+          "reference": 1168,
+          "substitutions": 67,
+          "deletions": 9,
+          "insertions": 18,
+          "errors": 94,
+          "error_rate": 8.05
+        },
+        "en": {
+          "reference": 525,
+          "substitutions": 31,
+          "deletions": 4,
+          "insertions": 7,
+          "errors": 42,
+          "error_rate": 8.0
+        }
+      },
+      "encode_stage_medians_ms": [
+        23.045,
+        23.411
+      ]
+    }
+  ]
+}
